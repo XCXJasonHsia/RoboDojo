@@ -10,3 +10,4 @@ yolo_lab_data/server_logs/
 # Model weights are binary artifacts; keep the source repository code-only.
 *.pt
 *.onnx
+data/

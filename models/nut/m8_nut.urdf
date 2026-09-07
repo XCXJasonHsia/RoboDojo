@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- spec: name=M8 across_flats=0.013000 height=0.006500 mass=0.008000 -->
+<robot name="m8_nut">
+  <link name="nut_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="1.408e-07" ixy="0" ixz="0" iyy="1.408e-07" iyz="0" izz="2.253e-07"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="m8_nut.obj"/></geometry>
+      <material name="steel_grey"><color rgba="0.62 0.62 0.65 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="m8_nut.obj"/></geometry>
+    </collision>
+  </link>
+</robot>
