@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+fivefinger_workspace.egg-info/PKG-INFO
+fivefinger_workspace.egg-info/SOURCES.txt
+fivefinger_workspace.egg-info/dependency_links.txt
+fivefinger_workspace.egg-info/requires.txt
+fivefinger_workspace.egg-info/top_level.txt

@@ -12,12 +12,70 @@
 
 建议使用 Python 3.10 或 3.11 的独立虚拟环境。Ultralytics 依赖的 PyTorch 在较新的 Python 版本上可能没有可用预编译包。
 
+> **必须先选择下面一种环境，不能跳过 PyTorch 安装，也不要同时执行两组命令。**
+> 没有 NVIDIA 显卡、不准备使用 GPU，或只想避免下载 CUDA 组件时，选择“无 CUDA 环境”；只有 NVIDIA 驱动正常且确实需要 GPU 加速时，才选择“有 CUDA 环境”。
+
+### 无 CUDA 环境（纯 CPU，推荐用于功能验证）
+
+这种方式不会安装 CUDA Toolkit，也不会下载 PyTorch 的 NVIDIA CUDA 运行库。YOLO 推理可以运行，但速度低于 GPU；CPU 训练通常会很慢。
+
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
+python -m pip install torch==2.12.0 torchvision==0.27.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 ```
+
+Linux/WSL 使用：
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install torch==2.12.0 torchvision==0.27.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+```
+
+验证结果中 `CUDA build` 应为 `None`，`CUDA available` 应为 `False`：
+
+```bash
+python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA build:', torch.version.cuda); print('CUDA available:', torch.cuda.is_available())"
+```
+
+在网页启动 Fine-tune 时，必须把 **Device** 从默认的 `0` 改成 `cpu`。实时 YOLO 推理会在没有 CUDA 时自动回退到 CPU。
+
+### 有 CUDA 环境（NVIDIA GPU）
+
+先运行 `nvidia-smi`，确认操作系统能识别 NVIDIA 显卡且驱动正常。下面安装 PyTorch 官方 CUDA 13.0 wheel；它会携带运行所需的 CUDA 库，一般不需要另外安装完整的 CUDA Toolkit。
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install torch==2.12.0 torchvision==0.27.0 --index-url https://download.pytorch.org/whl/cu130
+python -m pip install -r requirements.txt
+```
+
+Linux/WSL 使用：
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install torch==2.12.0 torchvision==0.27.0 --index-url https://download.pytorch.org/whl/cu130
+python -m pip install -r requirements.txt
+```
+
+验证结果中 `CUDA available` 必须为 `True`：
+
+```bash
+python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA build:', torch.version.cuda); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else '不可用')"
+```
+
+如果显卡或驱动不支持 CUDA 13.0，不要盲目安装这一构建；请通过 [PyTorch 官方安装选择器](https://pytorch.org/get-started/locally/) 选择与驱动匹配的 CUDA wheel，并保持先安装 `torch`/`torchvision`、再安装 `requirements.txt` 的顺序。训练页面的 **Device** 使用 `0` 表示第一块 GPU。
+
+> **关于 `uv sync`：** 当前 `uv.lock` 在 Linux x86-64 上包含 CUDA 依赖。要求纯 CPU 环境时，请使用上面的 CPU 安装命令，不要直接执行现有锁文件的 `uv sync`，否则可能下载 NVIDIA/CUDA 软件包。
 
 Windows 侧网页会优先尝试 `pyorbbecsdk`；如果没有该 SDK，会通过 Gemini 2 的 VID/PID（`2BC5:0670`）枚举并锁定 `Orbbec Gemini 2 RGB Camera`，不会再默认使用电脑内置摄像头。这个 UVC 备用路线提供 RGB，深度距离仍需要 `pyorbbecsdk` 或 ROS2 话题适配。
 
