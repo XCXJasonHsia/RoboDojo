@@ -14,6 +14,17 @@ python main.py configs/default.yaml
 python main.py configs/robot_ground.yaml
 ```
 
+同一执行入口也支持真实机器人环境：
+
+```bash
+python main.py configs/real.yaml
+```
+
+`configs/real.yaml` 默认 `dry_run: true`，会打印 ROS 命令而不操作机器人。确认
+标定、关节范围和现场安全后才可改为 `false`。真机 adapter 使用
+`<side>_arm/move_joint` 服务和 `left_hand/set_l6_joint` 话题；策略仍运行
+`flows/first_test_left.yaml`，无需维护另一份动作算法。
+
 `main.py` 只接受一个位置参数：运行配置文件地址。所有配置中引用的相对路径均相对于项目根目录，而不是当前终端目录。
 
 ## 转换 LBot 流程
@@ -65,7 +76,7 @@ ament_target_dependencies(first_test_left rclcpp std_msgs lbot_arm_interfaces)
 
 ```text
 configs/                    运行配置（策略、场景配置引用、模型、仿真、显示、相机）
-env/                        环境执行与 MuJoCo 场景构建
+env/                        MuJoCo/真实 ROS 环境与 MuJoCo 场景构建
 policy/                     策略实现与 PolicyServer
 configs/scene_configs/      独立的任务布局和成功规则
 flows/                      运动流程（姿态顺序、移动和停留时间）
@@ -90,6 +101,8 @@ main.py                     唯一运行入口
 - `camera.enabled: false` 关闭相机采集和独立相机窗口。
 - `simulation.time_scale` 同时缩放 FLOW 中的移动和停留时长。
 - `policy.name` 是已注册的策略名；当前内置 `smooth_joint_flow`。
+- `environment.type` 为 `mujoco` 或 `real`；两者接受相同的 `Action`，返回相同的 `StepResult`。
+- `vision.enabled` 打开策略侧 YOLO RGB-D 识别；结果为相对 `base_link` 的米制三维坐标。
 - 姿态是绝对关节位置；未写出的关节使用模型的 `qpos0`。
 - 空格键暂停/继续，Esc 或 Q 关闭相机窗口。
 

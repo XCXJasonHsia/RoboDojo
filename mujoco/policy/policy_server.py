@@ -27,7 +27,7 @@ def register_policy(name: str, factory: PolicyFactory) -> None:
 
 
 class SmoothJointFlowPolicy:
-    """Play named joint poses with quintic smoothstep interpolation."""
+    """Emit named joint targets; environments own trajectory execution."""
 
     observation_fields = frozenset({"time", "qpos"})
 
@@ -37,9 +37,7 @@ class SmoothJointFlowPolicy:
         self.positions: dict[str, dict[str, float]] = arguments["positions"]
         self._targets = self._validate_targets()
         self._index = 0
-        self._start_time = 0.0
-        self._start = spec.initial_control.copy()
-        self._announced = -1
+        self._previous_target = spec.initial_control.copy()
 
     def _validate_targets(self) -> list[np.ndarray]:
         indices = {name: index for index, name in enumerate(self.spec.actuator_names)}
@@ -61,34 +59,53 @@ class SmoothJointFlowPolicy:
     def reset(self, observation: Observation) -> None:
         assert observation.time is not None
         self._index = 0
-        self._start_time = observation.time
-        self._start = self.spec.initial_control.copy()
-        self._announced = -1
+        self._previous_target = self.spec.initial_control.copy()
 
     def act(self, observation: Observation) -> Action | None:
         assert observation.time is not None
-        while self._index < len(self.flow):
-            step = self.flow[self._index]
-            move, hold = step.move * self.spec.time_scale, step.hold * self.spec.time_scale
-            elapsed = observation.time - self._start_time
-            if elapsed < move + hold:
-                value = np.clip(elapsed / move, 0.0, 1.0)
-                weight = value**3 * (10.0 - 15.0 * value + 6.0 * value**2)
-                control = self._start + weight * (self._targets[self._index] - self._start)
-                label = step.pose if self._announced != self._index else ""
-                self._announced = self._index
-                return Action(control, label)
-            self._start = self._targets[self._index]
-            self._start_time += move + hold
-            self._index += 1
-        return None
+        if self._index >= len(self.flow):
+            return None
+        step = self.flow[self._index]
+        target = self._targets[self._index].copy()
+        active = tuple(
+            name for name, before, after in
+            zip(self.spec.actuator_names, self._previous_target, target)
+            if not np.isclose(before, after, atol=1e-9, rtol=0.0)
+        )
+        action = Action(
+            target,
+            step.pose,
+            step.move * self.spec.time_scale,
+            step.hold * self.spec.time_scale,
+            active,
+        )
+        self._previous_target = target
+        self._index += 1
+        return action
 
 
 register_policy("smooth_joint_flow", SmoothJointFlowPolicy)
 
 
+class VisionJointFlowPolicy(SmoothJointFlowPolicy):
+    """Temporary flow policy that also consumes localized visual objects."""
+
+    observation_fields = frozenset({"time", "qpos", "objects"})
+
+    def reset(self, observation: Observation) -> None:
+        self.objects = observation.objects or ()
+        super().reset(observation)
+
+    def act(self, observation: Observation) -> Action | None:
+        self.objects = observation.objects or ()
+        return super().act(observation)
+
+
+register_policy("vision_joint_flow", VisionJointFlowPolicy)
+
+
 class PolicyServer:
-    def __init__(self, config: PolicyConfig, spec: RobotSpec):
+    def __init__(self, config: PolicyConfig, spec: RobotSpec, vision=None):
         try:
             factory = _POLICIES[config.name]
         except KeyError as exc:
@@ -100,12 +117,27 @@ class PolicyServer:
             raise ValueError(
                 f"policy {config.name!r} must declare observation_fields") from exc
         self.observation_fields = validate_observation_fields(fields)
+        self.vision = vision
+        if "objects" in self.observation_fields and vision is None:
+            raise ValueError(f"policy {config.name!r} requests objects, but vision is disabled")
+        self.environment_observation_fields = self.observation_fields - {"objects"}
+        if "objects" in self.observation_fields:
+            self.environment_observation_fields |= vision.sensor_fields
+
+    def detect_objects(self, observation: Observation):
+        """Public policy-side vision interface; positions are in ``base_link``."""
+        if self.vision is None:
+            raise RuntimeError("vision is disabled")
+        return self.vision.process(observation).objects
+
+    def _process(self, observation: Observation) -> Observation:
+        return self.vision.process(observation) if "objects" in self.observation_fields else observation
 
     def reset(self, observation: Observation) -> None:
-        self.policy.reset(observation)
+        self.policy.reset(self._process(observation))
 
     def act(self, result: Observation | StepResult) -> Action | None:
         if isinstance(result, StepResult) and result.done:
             return None
         observation = result.observation if isinstance(result, StepResult) else result
-        return self.policy.act(observation)
+        return self.policy.act(self._process(observation))

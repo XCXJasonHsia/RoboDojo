@@ -6,6 +6,15 @@ model:
 
 scene_config: configs/scene_configs/task_1.yaml
 
+environment:
+  type: mujoco
+
+vision:
+  enabled: false
+  # model: ../yolo_lab_data/models/best.pt
+  confidence: 0.25
+  image_size: 640
+
 policy:
   name: smooth_joint_flow
   arguments:

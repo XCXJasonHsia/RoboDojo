@@ -121,7 +121,7 @@ class EnvClient:
         requested = self.observation_fields
         return Observation(
             time=self.data.time if "time" in requested else None,
-            qpos=self.data.qpos.copy() if "qpos" in requested else None,
+            qpos=self.data.qpos[self.addresses].copy() if "qpos" in requested else None,
             camera_color=(self._last_color.copy()
                           if "camera.color" in requested and self._last_color is not None else None),
             camera_depth=(self._last_depth.copy()
@@ -149,19 +149,28 @@ class EnvClient:
             raise ValueError(
                 f"policy control {self.spec.actuator_names[index]}={control[index]} outside "
                 f"[{self.spec.control_lower[index]}, {self.spec.control_upper[index]}]")
+        start_control = self.data.ctrl.copy()
+        duration = max(float(action.duration), self.config.timestep)
+        start_time = self.data.time
+        end_time = start_time + duration + max(0.0, float(action.hold))
+        while self.data.time < end_time:
+            elapsed = self.data.time - start_time
+            value = np.clip(elapsed / duration, 0.0, 1.0)
+            weight = value**3 * (10.0 - 15.0 * value + 6.0 * value**2)
+            self.data.ctrl[:] = start_control + weight * (control - start_control)
+            mujoco.mj_step(self.model, self.data)
+            if not np.all(np.isfinite(self.data.qpos)):
+                raise RuntimeError("simulation became unstable")
+            if np.any(self.data.warning.number):
+                raise RuntimeError(f"MuJoCo warnings: {self.data.warning.number}")
+            self._capture_frame()
+            if self.display is not None and self.data.time >= self._next_viewer_frame:
+                self.display.sync()
+                self._next_viewer_frame = self.data.time + 1.0 / self.config.viewer_fps
+            if self.display is not None or self.camera is not None:
+                time.sleep(max(0.0, self.config.timestep - (time.perf_counter() - started)))
+                started = time.perf_counter()
         self.data.ctrl[:] = control
-        old_time = self.data.time
-        mujoco.mj_step(self.model, self.data)
-        if self.data.time <= old_time or not np.all(np.isfinite(self.data.qpos)):
-            raise RuntimeError("simulation became unstable")
-        if np.any(self.data.warning.number):
-            raise RuntimeError(f"MuJoCo warnings: {self.data.warning.number}")
-        self._capture_frame()
-        if self.display is not None and self.data.time >= self._next_viewer_frame:
-            self.display.sync()
-            self._next_viewer_frame = self.data.time + 1.0 / self.config.viewer_fps
-        if self.display is not None or self.camera is not None:
-            time.sleep(max(0.0, self.config.timestep - (time.perf_counter() - started)))
         error = float(np.max(np.abs(self.data.qpos[self.addresses] - self.data.ctrl)))
         self._done = self._done or self._is_success()
         observation = self.observe()

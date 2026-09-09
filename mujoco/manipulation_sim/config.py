@@ -95,6 +95,20 @@ class PolicyConfig:
 
 
 @dataclass(frozen=True)
+class EnvironmentConfig:
+    type: str
+    arguments: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class VisionConfig:
+    enabled: bool
+    model: Path | None
+    confidence: float
+    image_size: int
+
+
+@dataclass(frozen=True)
 class NutConfig:
     name: str
     model: Path
@@ -141,6 +155,8 @@ class RunConfig:
     viewer_fps: float
     camera: CameraConfig
     policy: PolicyConfig
+    environment: EnvironmentConfig
+    vision: VisionConfig
 
 
 def _load_positions(path: Path) -> dict[str, dict[str, float]]:
@@ -281,7 +297,7 @@ def load_run_config(path: Path) -> RunConfig:
         raise ValueError("policy.name must be a nonempty name")
     arguments = dict(_mapping(policy_raw.get("arguments", {}), "policy.arguments"))
     # Paths are resolved while loading instead of being interpreted by policies.
-    if policy_name == "smooth_joint_flow":
+    if policy_name in {"smooth_joint_flow", "vision_joint_flow"}:
         flow_path = _path(arguments.get("flow"), "policy.arguments.flow")
         flow, positions_path = _load_flow(flow_path)
         positions = _load_positions(positions_path)
@@ -292,6 +308,22 @@ def load_run_config(path: Path) -> RunConfig:
     headless = display.get("headless")
     if not isinstance(headless, bool):
         raise ValueError("display.headless must be boolean")
+    environment_raw = _mapping(raw.get("environment", {"type": "mujoco"}), "environment")
+    environment_type = environment_raw.get("type", "mujoco")
+    if environment_type not in {"mujoco", "real"}:
+        raise ValueError("environment.type must be 'mujoco' or 'real'")
+    vision_raw = _mapping(raw.get("vision", {"enabled": False}), "vision")
+    vision_enabled = _boolean(vision_raw.get("enabled", False), "vision.enabled")
+    vision_model_raw = vision_raw.get("model")
+    vision_model = _path(vision_model_raw, "vision.model") if vision_model_raw is not None else None
+    if vision_enabled and vision_model is None:
+        raise ValueError("vision.model is required when vision.enabled is true")
+    image_size = vision_raw.get("image_size", 640)
+    if isinstance(image_size, bool) or not isinstance(image_size, int) or image_size < 32:
+        raise ValueError("vision.image_size must be an integer >= 32")
+    confidence = _number(vision_raw.get("confidence", 0.25), "vision.confidence", positive=True)
+    if confidence > 1:
+        raise ValueError("vision.confidence must be <= 1")
     return RunConfig(
         _path(model.get("robot"), "model.robot"), _path(model.get("camera_mesh"), "model.camera_mesh"),
         _number(model.get("default_nut_half_height"), "model.default_nut_half_height", positive=True), scene,
@@ -299,4 +331,6 @@ def load_run_config(path: Path) -> RunConfig:
         _number(simulation.get("timestep"), "simulation.timestep", positive=True),
         str(simulation.get("integrator")),
         _number(display.get("viewer_fps"), "display.viewer_fps", positive=True),
-        _camera(_mapping(raw.get("camera"), "camera")), PolicyConfig(policy_name, arguments))
+        _camera(_mapping(raw.get("camera"), "camera")), PolicyConfig(policy_name, arguments),
+        EnvironmentConfig(environment_type, dict(_mapping(environment_raw.get("arguments", {}), "environment.arguments"))),
+        VisionConfig(vision_enabled, vision_model, confidence, image_size))

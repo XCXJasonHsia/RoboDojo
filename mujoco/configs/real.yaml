@@ -1,0 +1,67 @@
+# Real robot run using the same policy, robot model and camera calibration.
+model:
+  robot: model/robot/robot.mjcf
+  camera_mesh: model/cameras/gemini2/base_link.STL
+  default_nut_half_height: 0.01
+
+scene_config: configs/scene_configs/robot_ground.yaml
+
+environment:
+  type: real
+  arguments:
+    active_sides: [left]
+    robot_calibration: flows_from_lbot/robot_calibration.yaml
+    camera_bridge_url: http://127.0.0.1:8765
+    speed: 0.15
+    acceleration: 0.15
+    # Safety default: inspect converted commands without publishing to ROS.
+    dry_run: true
+
+policy:
+  name: smooth_joint_flow
+  # After setting vision.enabled/model, use vision_joint_flow to run the same
+  # actions while feeding localized objects into the policy.
+  arguments:
+    flow: flows/first_test_left.yaml
+
+vision:
+  enabled: false
+  # Set this to an existing .pt model to expose base_link object positions.
+  # model: ../yolo_lab_data/models/best.pt
+  confidence: 0.25
+  image_size: 640
+
+simulation:
+  # Defines policy timing/spec compatibility; no physics runs in real mode.
+  timestep: 0.002
+  integrator: IMPLICITFAST
+  time_scale: 1.0
+
+display:
+  headless: true
+  viewer_fps: 60
+
+camera:
+  enabled: true
+  apply_distortion: true
+  fps: 30
+  name: gemini2_color
+  width: 1280
+  height: 720
+  calibration:
+    matrix:
+      - [700.8204255477393, 0.0, 640.4535616157318]
+      - [0.0, 699.6273473916971, 370.6964700276437]
+      - [0.0, 0.0, 1.0]
+    distortion: [0.018021605569881055, -0.008864152129961724, 0.006043204518776495, -0.0015192231247334233, -0.057862459119894974]
+    rectification:
+      - [1.0, 0.0, 0.0]
+      - [0.0, 1.0, 0.0]
+      - [0.0, 0.0, 1.0]
+    sensor_size: [1.28, 0.72]
+  mounting:
+    optical_position: [0.05165357, 0.02379030, 0.05924440]
+    optical_rpy: [-2.34622878, 0.08603389, -1.60722197]
+    link_to_optical_position: [0.00191, -0.014005, 0.000005]
+    link_to_optical_rpy: [-1.5707963267948966, 0.0, -1.5707963267948966]
+    mesh_position: [-0.01491, -0.025, -0.0125]

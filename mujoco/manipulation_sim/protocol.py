@@ -7,7 +7,7 @@ import numpy as np
 
 
 OBSERVATION_FIELDS = frozenset({
-    "time", "qpos", "camera.color", "camera.depth",
+    "time", "qpos", "camera.color", "camera.depth", "objects",
 })
 
 
@@ -38,6 +38,7 @@ class Observation:
     qpos: np.ndarray | None = None
     camera_color: np.ndarray | None = None
     camera_depth: np.ndarray | None = None
+    objects: tuple["DetectedObject", ...] | None = None
 
     @property
     def video_frame(self) -> np.ndarray | None:
@@ -49,6 +50,20 @@ class Observation:
 class Action:
     control: np.ndarray
     label: str = ""
+    duration: float = 0.0
+    hold: float = 0.0
+    active_joints: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DetectedObject:
+    """Policy-facing object location expressed in the robot base frame."""
+
+    class_name: str
+    confidence: float
+    center_pixel: tuple[int, int]
+    position_baselink: np.ndarray
+    depth_m: float
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,9 @@
 """Application orchestration."""
 
 from .config import RunConfig
-from env import EnvClient, load_task_model
+from env import EnvClient, RealWorldEnv, load_task_model
 from policy import PolicyServer
+from .vision import VisionPipeline, YoloObjectDetector
 
 
 def run(config: RunConfig) -> None:
@@ -11,9 +12,15 @@ def run(config: RunConfig) -> None:
         print(f"{name} initial pose: x={pose[0]:.3f}, y={pose[1]:.3f}, "
               f"z={pose[2]:.3f}, yaw={pose[3]:.3f} rad", flush=True)
     peak_error = 0.0
-    environment = EnvClient(model, config)
-    server = PolicyServer(config.policy, environment.spec)
-    environment.request_observations(server.observation_fields)
+    environments = {"mujoco": EnvClient, "real": RealWorldEnv}
+    environment = environments[config.environment.type](model, config)
+    vision = None
+    if config.vision.enabled:
+        detector = YoloObjectDetector(
+            config.vision.model, config.vision.confidence, config.vision.image_size)
+        vision = VisionPipeline(detector, config.camera)
+    server = PolicyServer(config.policy, environment.spec, vision)
+    environment.request_observations(server.environment_observation_fields)
     with environment:
         result = environment.observe()
         done = False
@@ -30,5 +37,7 @@ def run(config: RunConfig) -> None:
             result = environment.step(action)
             done = result.done
             peak_error = max(peak_error, result.tracking_error)
-        print(f"Finished. success={done} simulated={environment.data.time:.3f}s "
+        final_time = result.observation.time
+        elapsed = f"{final_time:.3f}s" if final_time is not None else "not requested"
+        print(f"Finished. success={done} elapsed={elapsed} "
               f"peak tracking error={peak_error:.5f} rad")

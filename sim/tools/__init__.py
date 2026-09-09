@@ -1,2 +1,1 @@
-# -*- coding: utf-8 -*-
-"""sim.tools：交互工具包。"""
+"""Compatibility entries for the former ``sim.tools`` path."""

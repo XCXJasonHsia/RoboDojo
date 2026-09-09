@@ -179,10 +179,14 @@ Gemini 2 被 `usbipd` 附加到 WSL 时，Windows 原生程序暂时不能同时
 
 本仓库包含 Gemini 2 RGB-D 视觉测试链路的源码：
 
+- `camera/`：相机网页、ROS2 bridge 与 YOLO 实验台的工程化实现；
 - `gemini2_yolo_lab.py`：实时网页、YOLO 推理、RGB-D 对齐结果显示、蓝色螺母筐三格透视划分、深度隔板检测、跳变平滑，以及六边形螺母几何验证；
 - `gemini2_ros2_bridge.py`：WSL ROS2 RGB-D 数据桥接；
 - `gemini2_web_camera.py`：Gemini 2 图像查看辅助程序；
 - `run_*.ps1`、`run_*.sh`、`setup_*.ps1`、`setup_*.sh`：Windows/WSL 启动和环境脚本；
 - `使用教程.md`：从环境准备、USB/IP、ROS2、bridge 到网页和第三个窗口的完整使用说明。
+
+PyBullet 仿真代码、配置、脚本和工具统一位于 `pybullet/`。原 `sim.*` 导入与
+`sim/scripts/*`、`sim/tools/*` 路径继续作为兼容入口使用。
 
 仓库按代码仓库方式维护，不提交 `.venv`、运行日志、截图、训练产物和 `.pt/.onnx` 权重文件。模型权重请通过“模型管理”登记本机路径，或由团队单独使用模型存储/发布渠道分发。
