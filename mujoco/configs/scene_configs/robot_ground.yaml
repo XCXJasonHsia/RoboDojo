@@ -1,0 +1,11 @@
+# Empty scene containing only the robot and a flat ground plane.
+name: robot_ground
+type: robot_ground
+seed: null
+
+ground:
+  position: [0.0, 0.0, 0.0]
+  # For a MuJoCo plane, the first two values control the rendered extent and
+  # the third controls texture spacing.
+  size: [5.0, 5.0, 0.1]
+  rgba: [0.8, 0.8, 0.8, 1.0]

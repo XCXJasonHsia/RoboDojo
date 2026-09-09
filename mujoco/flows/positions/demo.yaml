@@ -1,0 +1,15 @@
+# Absolute joint positions in radians. Omitted joints use model qpos0.
+positions:
+  home: {}
+  pose_a:
+    arm_left_L4_Joint: 0.30
+    arm_right_R4_Joint: 0.30
+    arm_left_L6_Joint: -0.15
+    arm_right_R6_Joint: -0.15
+  pose_b:
+    arm_left_L4_Joint: 0.50
+    arm_right_R4_Joint: 0.50
+    arm_left_L6_Joint: -0.15
+    arm_right_R6_Joint: -0.15
+    hand_left_lh_index_mcp_pitch: 0.60
+    hand_right_rh_index_mcp_pitch: 0.60

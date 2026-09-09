@@ -1,0 +1,28 @@
+<mujoco model="hex-nut-m33-black">
+  <!-- ISO 4032 M33: d=33 mm, P=3.5 mm,
+       s=50 mm, m=28.7 mm. The bore is intentionally smooth;
+       modelling individual threads is unnecessary for rigid-body manipulation. -->
+  <compiler angle="degree"/>
+  <asset>
+    <mesh name="m33_mesh" file="meshes/hex-nut-m33.obj" scale="0.001 0.001 0.001"/>
+    <material name="metal_black" rgba="0.055 0.06 0.065 1" specular="0.9"
+              shininess="0.85" reflectance="0.35"/>
+  </asset>
+  <custom>
+    <numeric name="nut_half_height" data="0.01435"/>
+  </custom>
+  <worldbody>
+    <body>
+      <body name="object">
+        <geom name="visual" type="mesh" mesh="m33_mesh"
+              material="metal_black" contype="0" conaffinity="0" group="1"/>
+        <geom name="collision_0" type="box" pos="0.02075 0 0" euler="0 0 0" size="0.00425 0.014433757 0.01435" density="7850" friction="0.8 0.2 0.1" condim="4" rgba="0 0 0 0" group="3"/>
+        <geom name="collision_1" type="box" pos="0.010375 0.017970027 0" euler="0 0 60" size="0.00425 0.014433757 0.01435" density="7850" friction="0.8 0.2 0.1" condim="4" rgba="0 0 0 0" group="3"/>
+        <geom name="collision_2" type="box" pos="-0.010375 0.017970027 0" euler="0 0 120" size="0.00425 0.014433757 0.01435" density="7850" friction="0.8 0.2 0.1" condim="4" rgba="0 0 0 0" group="3"/>
+        <geom name="collision_3" type="box" pos="-0.02075 2.5411421e-18 0" euler="0 0 180" size="0.00425 0.014433757 0.01435" density="7850" friction="0.8 0.2 0.1" condim="4" rgba="0 0 0 0" group="3"/>
+        <geom name="collision_4" type="box" pos="-0.010375 -0.017970027 0" euler="0 0 240" size="0.00425 0.014433757 0.01435" density="7850" friction="0.8 0.2 0.1" condim="4" rgba="0 0 0 0" group="3"/>
+        <geom name="collision_5" type="box" pos="0.010375 -0.017970027 0" euler="0 0 300" size="0.00425 0.014433757 0.01435" density="7850" friction="0.8 0.2 0.1" condim="4" rgba="0 0 0 0" group="3"/>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

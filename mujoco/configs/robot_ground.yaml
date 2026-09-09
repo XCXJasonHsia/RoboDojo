@@ -1,0 +1,46 @@
+# Robot motion demo in an empty scene with only a ground plane.
+model:
+  robot: model/robot/robot.mjcf
+  camera_mesh: model/cameras/gemini2/base_link.STL
+  default_nut_half_height: 0.01
+
+scene_config: configs/scene_configs/robot_ground.yaml
+
+policy:
+  name: smooth_joint_flow
+  arguments:
+    flow: flows/first_test_left.yaml
+
+simulation:
+  timestep: 0.002
+  integrator: IMPLICITFAST
+  time_scale: 1.0
+
+display:
+  headless: false
+  viewer_fps: 60
+
+camera:
+  enabled: true
+  apply_distortion: true
+  fps: 30
+  name: gemini2_color
+  width: 1280
+  height: 720
+  calibration:
+    matrix:
+      - [700.8204255477393, 0.0, 640.4535616157318]
+      - [0.0, 699.6273473916971, 370.6964700276437]
+      - [0.0, 0.0, 1.0]
+    distortion: [0.018021605569881055, -0.008864152129961724, 0.006043204518776495, -0.0015192231247334233, -0.057862459119894974]
+    rectification:
+      - [1.0, 0.0, 0.0]
+      - [0.0, 1.0, 0.0]
+      - [0.0, 0.0, 1.0]
+    sensor_size: [1.28, 0.72]
+  mounting:
+    optical_position: [0.05165357, 0.02379030, 0.05924440]
+    optical_rpy: [-2.34622878, 0.08603389, -1.60722197]
+    link_to_optical_position: [0.00191, -0.014005, 0.000005]
+    link_to_optical_rpy: [-1.5707963267948966, 0.0, -1.5707963267948966]
+    mesh_position: [-0.01491, -0.025, -0.0125]

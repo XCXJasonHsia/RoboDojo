@@ -1,7 +1,13 @@
+# Shared Python environment for the FiveFinger vision tools, PyBullet
+# simulation, and the MuJoCo application under mujoco/.
 Flask>=3.0
-numpy>=1.26
-opencv-python>=4.9
+numpy>=2.0
+opencv-python>=5.0
 cv2-enumerate-cameras==1.3.3; platform_system == "Windows"
 ultralytics>=8.3
+mujoco==3.12.0
+PyYAML>=6.0
+pybullet>=3.2.7
+scipy>=1.13
 # 直接读取 Orbbec Gemini 2 时安装与你的 Python/系统匹配的 pyorbbecsdk。
-# 如果相机由 ROS2 发布 Image 话题，可在后续接入 ROS2 source。
+# ROS2 bridge 的 rclpy/sensor_msgs 由 ROS2 环境提供，不通过 pip 安装。

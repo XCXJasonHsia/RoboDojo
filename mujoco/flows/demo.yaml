@@ -1,0 +1,15 @@
+# A flow describes order and timing only.
+positions: flows/positions/demo.yaml
+steps:
+  - pose: home
+    move: 1.0
+    hold: 1.0
+  - pose: pose_a
+    move: 3.0
+    hold: 1.0
+  - pose: pose_b
+    move: 3.0
+    hold: 1.0
+  - pose: home
+    move: 3.0
+    hold: 2.0

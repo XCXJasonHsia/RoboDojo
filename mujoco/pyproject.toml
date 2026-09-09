@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manipulation-sim"
+version = "0.1.0"
+description = "Configuration-driven MuJoCo robotic manipulation simulation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "mujoco==3.12.0",
+  "numpy>=2.0",
+  "opencv-python>=5.0",
+  "PyYAML>=6.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["manipulation_sim*", "env*", "policy*"]

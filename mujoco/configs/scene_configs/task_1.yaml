@@ -1,0 +1,40 @@
+# Task 1: sort three nuts by size into the blue bin, from the robot-side
+# compartment to the far-side compartment. Distances are in metres.
+name: task_1
+type: task_1
+seed: null
+
+table:
+  model: model/sources/robosuite/arenas/table_arena.xml
+  position: [0.40, 0.00, 0.375]
+  # table_arena's top surface is 0.35 m above this body origin.
+  top_z: 0.725
+
+# An A4 sheet touches the robot-side table edge. Its printed square is centred
+# on the sheet, and the sheet centre is 25 cm to the robot's left (+Y).
+paper:
+  size: [0.297, 0.210]
+  center_y: 0.25
+  frame_size: [0.20, 0.20]
+
+nuts:
+  - name: nut_m27_black
+    model: model/sources/robosuite/objects/hex-nut-m27-black.xml
+    radius: 0.0237
+  - name: nut_m33_black
+    model: model/sources/robosuite/objects/hex-nut-m33-black.xml
+    radius: 0.0289
+  - name: nut_m45_silver
+    model: model/sources/robosuite/objects/hex-nut-m45-silver.xml
+    radius: 0.0405
+object_clearance: 0.001
+
+# The 35 cm axis points away from the robot (+X); the near end touches the
+# robot-side edge. Two 10 cm-high dividers split it into three equal cells.
+sorting_bin:
+  size: [0.35, 0.20, 0.10]
+  center_y: -0.25
+  wall_thickness: 0.006
+
+success:
+  near_to_far: [nut_m27_black, nut_m33_black, nut_m45_silver]
